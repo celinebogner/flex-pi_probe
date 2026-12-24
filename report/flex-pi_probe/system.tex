@@ -1,0 +1,33 @@
+% ============================================================
+% Section 1: System and Contribution (body only)
+% In main.tex, keep \section{System}\label{sec:system} and put \input{system} under it.
+% ============================================================
+World-action models integrate visual prediction and action
+generation, providing a framework for learning representations
+of the physical environment alongside robotic control. Flex-$\pi$
+is a six-billion-parameter world-action model that uses a
+Mixture-of-Transformers architecture with a shared visual trunk
+and a separate action expert. The model jointly learns to
+predict future RGB latents, pointmaps, and DINO features
+alongside robot actions~\citep{flexpi}. However, its ability to
+predict future observations does not establish what information about future robot motion is encoded in the intermediate
+representations supplied to the action expert.
+
+This project investigates how accurately future end-effector
+height can be linearly predicted from observed-frame token
+representations across trunk layers in Flex-$\pi$, beyond what can be predicted from current proprioceptive state alone. I define predictive accessibility as the held-out performance of a linear probe trained to predict a future state variable. Incremental predictive accessibility is measured as the improvement in $R^2$ over a linear current-state baseline. End-effector height provides a physically interpretable target that can be measured directly in simulation. By examining representations across modalities, layers, and prediction horizons, this investigation aims to characterize the predictive information accessible within a world-action model.
+
+The experimental framework uses the existing Flex-$\pi$
+implementation and its LIBERO-fine-tuned checkpoint
+\citep{flexpi}, manipulation tasks from LIBERO \citep{libero},
+MuJoCo and robosuite for simulation \citep{mujoco,robosuite},
+and frozen DINOv3 input features as a reference for
+evaluating the effects of trunk processing \citep{dinov3}.
+My contributions include generating 80 simulated rollouts
+and constructing an 836-sample representation dataset,
+implementing activation capture hooks and camera-specific
+token pooling, developing linear probes and evaluation
+controls, and conducting the subsequent analysis and
+visualization. Rather than modifying the model's pretrained weights or improving its manipulation performance, this project
+characterizes the predictive information encoded within
+its existing representations.

@@ -1,0 +1,172 @@
+% ============================================================
+% Section 3: Method (body only)
+% In main.tex, keep \section{Method}\label{sec:method} and replace the
+% comment lines under it with:  \input{method}
+% ============================================================
+The experimental pipeline consists of simulated rollout
+collection, intermediate representation capture, feature
+pooling, and linear probing against simulator-derived
+ground truth. Figure~\ref{fig:pipeline} summarizes the
+relationship between these components.
+
+\subsection{Representation Capture and Pooling}
+
+Flex-$\pi$ was evaluated in action-only inference mode
+using its \texttt{prefill\_video\_cache} pathway.
+Activation capture hooks were introduced into the model
+to extract observed-frame token representations without
+modifying the pretrained weights. Only observed-frame
+tokens were retained for probing; predicted future
+tokens were excluded.
+
+Representations were collected from three streams
+(RGB, DINO, and pointmap) at five locations: the trunk
+input and the outputs of blocks 6, 15, 24, and 29. 
+
+Given the limited number of samples relative to the
+dimensionality of the original token sequences, tokens
+were mean-pooled separately for each camera and
+concatenated into a single feature vector. This reduces
+storage and computational requirements while preserving
+camera-specific information. Mean pooling discards
+explicit spatial structure, potentially limiting the
+information recoverable by the probes.
+
+\subsection{Linear Probing}
+
+Let $\mathbf{s}_t \in \mathbb{R}^{8}$ denote the current
+proprioceptive state, consisting of end-effector position,
+axis-angle orientation, and two gripper state values.
+Let $\mathbf{x}_t^{(m,l)} \in \mathbb{R}^{6144}$ denote
+the pooled token representation from stream $m$ and
+layer $l$. The prediction target is
+$y_t = z_{t+k}$, the simulator-measured end-effector
+height at horizon $k$.
+
+Linear probes were selected to restrict the complexity
+of the learned mapping. A sufficiently expressive
+nonlinear probe could learn additional predictive
+structure itself, making it more difficult to distinguish
+information encoded by the pretrained model from
+computation performed by the probe.
+
+In addition to tokens-only ridge regression, I implemented
+a two-stage residual probe to measure predictive
+performance beyond current robot state. First,
+ordinary least-squares regression predicts future height
+from current state:
+\begin{equation}
+    \hat{y}^{\,s}_t =
+    \boldsymbol{\beta}^{\top}\mathbf{s}_t + b_s.
+\end{equation}
+Training residuals are then computed as
+$r_t = y_t - \hat{y}^{\,s}_t$. Let
+$\tilde{\mathbf{x}}_t$ denote the token features
+standardized using training-set statistics. A ridge regression
+predicts the residuals from these features:
+\begin{equation}
+    \min_{\mathbf{w},b_r}
+    \sum_{t \in \mathcal{T}}
+    (r_t-\mathbf{w}^{\top}\tilde{\mathbf{x}}_t-b_r)^2
+    + \alpha\|\mathbf{w}\|_2^2,
+\end{equation}
+where $\mathcal{T}$ denotes the training samples and
+$\alpha$ controls regularization. The joint prediction is
+\begin{equation}
+    \hat{y}^{\,j}_t =
+    \hat{y}^{\,s}_t +
+    \mathbf{w}^{\top}\tilde{\mathbf{x}}_t + b_r.
+\end{equation}
+
+Incremental predictive accessibility is quantified by
+the paired improvement in held-out coefficient of
+determination:
+\begin{equation}
+    \Delta R^2 = R^2_{\mathrm{joint}}
+                - R^2_{\mathrm{state}}.
+\end{equation}
+A positive $\Delta R^2$ indicates that the token
+representations improve linear prediction beyond the
+current-state baseline.
+
+\subsection{Evaluation Protocol and Controls}
+
+For the two-stage probes, regularization strength
+was selected using scikit-learn's \texttt{RidgeCV}
+\citep{scikit-learn} with leave-one-out cross-validation
+over 40 logarithmically spaced values of $\alpha$
+between $10^{-4}$ and $10^6$. This internal selection
+operates at the sample level rather than the episode
+level, although outer evaluation remains episode-grouped.
+
+State-only and joint predictions were evaluated on
+identical held-out samples. Differences in $R^2$ were
+computed independently within each fold and summarized
+as the mean and sample standard deviation across the
+five folds. To examine individual trajectories, I also
+computed per-episode root mean squared error (RMSE)
+from held-out predictions:
+\begin{equation}
+    \mathrm{RMSE}_e =
+    \sqrt{\frac{1}{N_e}
+    \sum_{t \in e}(y_t-\hat{y}_t)^2},
+\end{equation}
+where $N_e$ is the number of valid prediction samples
+in episode $e$. Errors are reported in centimeters.
+Representative and failure cases were selected using
+the median-nearest and maximum joint RMSE, respectively.
+
+Several controls were implemented to assess the probing
+framework. At $k=0$, the target is explicitly contained
+in current state, so the state-only probe should achieve
+$R^2=1$ and $\Delta R^2=0$. The DINO stream's input
+tokens (\texttt{dino\_in}), obtained from frozen DINOv3
+features followed by a linear projection, provide a
+reference for predictive information available before
+trunk processing. A shuffled-token control independently
+permutes token representations within the training and
+evaluation partitions of each fold, disrupting their
+correspondence with prediction targets while preserving
+the state baseline. This procedure was repeated for
+20 permutations.
+
+Finally, the two-stage formulation was compared with
+partial-ridge regression, which jointly estimates state
+and token coefficients while penalizing only the token
+coefficients:
+\begin{equation}
+    \min_{\boldsymbol{\beta},\mathbf{w},b}
+    \sum_{t \in \mathcal{T}}
+    (y_t-\boldsymbol{\beta}^{\top}\mathbf{s}_t
+    -\mathbf{w}^{\top}\tilde{\mathbf{x}}_t-b)^2
+    +\alpha\|\mathbf{w}\|_2^2.
+\end{equation}
+This relaxes the two-stage constraint that state
+coefficients remain fixed during token regression.
+The objective was solved by residualizing both the
+target and standardized token features with respect
+to current state before fitting ridge regression.
+Regularization strength was selected through nested,
+episode-grouped cross-validation, with preprocessing
+refitted within each inner training partition.
+This comparison assesses robustness to both probe
+formulation and regularization selection.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\linewidth]
+        {figures/pipeline.png}
+    \caption{
+        Experimental pipeline for measuring predictive
+        accessibility in Flex-$\pi$. Observed-frame tokens
+        are captured during action-only inference at five
+        locations across each of three streams. Tokens are
+        mean-pooled separately for the wrist and external
+        cameras and concatenated for linear probing.
+        Current proprioceptive state provides the baseline,
+        while simulator-measured future end-effector height
+        provides ground truth. Probes are evaluated on
+        held-out episodes.
+    }
+    \label{fig:pipeline}
+\end{figure}

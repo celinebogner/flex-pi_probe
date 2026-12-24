@@ -1,0 +1,45 @@
+% ============================================================
+% Section 5: Relationship to Published Work (body only)
+% In main.tex: \section{Relationship to Published Work}\label{sec:publications} then \input{publications}
+% ============================================================
+Flex-$\pi$ extends world-action modeling beyond RGB
+prediction by incorporating supervision from 3D pointmaps
+and DINO semantic features without requiring additional
+sensors or inference latency \citep{flexpi}. Unlike
+vision-language-action models such as $\pi_{0.5}$
+\citep{pi05}, Flex-$\pi$ explicitly learns to predict
+future observations alongside actions. Its stream-dropout
+training procedure enables a single checkpoint to operate
+in multiple inference modes. The LIBERO checkpoint used
+in this project achieves 98.4\% task success in action-only
+mode compared with 98.5\% in joint mode, as reported in
+its model card \citep{flexpilibero}.
+
+This result raises a question: if explicitly generating
+future observations provides little additional benefit
+at inference time, what predictive information remains
+in the representations supplied to the action expert?
+While Flex-$\pi$ evaluates task success and predicted
+outputs, this project examines its intermediate
+representations. The results provide a partial answer:
+future end-effector height remains linearly decodable
+from observed-frame tokens even when future streams
+are not generated. Comparing DINO B15 with the
+projected DINOv3 input features \citep{dinov3} further
+demonstrates how predictive decodability changes
+through trunk processing.
+
+Methodologically, this project follows \citet{alain2016}
+in using linear probes to characterize intermediate
+neural representations. The shuffled-token control
+follows the broader principle of using control tasks
+to distinguish representation content from probe
+learning capacity \citep{hewitt2019}. Consistent with
+the limitations of probing identified by
+\citet{belinkov2022}, the results establish linear
+decodability rather than causal use. The project also
+applies concepts from computer vision and machine
+learning coursework, including pretrained visual
+representations, feature pooling, regularized regression,
+and held-out evaluation, to the analysis of a robotic
+foundation model.

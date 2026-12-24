@@ -1,0 +1,225 @@
+% ============================================================
+% Section 4: Results and Evaluation (body only)
+% In main.tex: \section{Results and Evaluation}\label{sec:results} then \input{results}
+% Figure files expected in figures/:
+%   
+%   
+% ============================================================
+\subsection{Layerwise Predictive Accessibility}
+
+At a prediction horizon of $k=20$, the linear
+current-state baseline achieves a mean held-out
+$R^2$ of 0.48. Incorporating DINO B15 representations
+increases this value to 0.96, corresponding to
+$\Delta R^2 = 0.48 \pm 0.02$. Thus, observed-frame
+tokens substantially improve prediction of future
+end-effector height beyond what can be linearly
+predicted from current proprioceptive state.
+
+Figure~\ref{fig:layerwise} shows how this improvement
+develops across the three streams. At the trunk input,
+the DINO stream provides the greatest incremental
+predictive performance ($\Delta R^2=0.35$), followed
+by RGB (0.25) and pointmap (0.22). Despite these
+differences, all three streams reach approximately
+0.48 by B15. The most pronounced improvement occurs
+between the input and B06, followed by a plateau
+across subsequent layers. Although B15 achieves the
+highest mean at this horizon in each stream, differences
+among the later layers are small relative to fold-to-fold
+variability, providing limited evidence for a uniquely
+optimal layer.
+
+A paired comparison between DINO B15 and the DINO
+stream's input tokens yields an improvement of
+$0.13 \pm 0.02$ in $\Delta R^2$, with positive
+differences in all five held-out folds. This indicates
+that trunk processing improves the linear decodability
+of future height relative to the projected DINOv3
+features entering the trunk. The convergence across
+streams is consistent with the development of shared
+predictive structure during trunk processing, although
+these results do not establish the mechanism responsible.
+
+\subsection{Dependence on Prediction Horizon}
+
+Figure~\ref{fig:horizons} compares state-only and joint
+prediction performance using DINO B15 across the three
+nonzero horizons. As the horizon increases from 10
+to 20 and 40 environment steps, state-only $R^2$
+decreases from 0.81 to 0.48 and 0.25. Joint performance
+declines more gradually, from 0.99 to 0.96 and 0.92.
+Consequently, the incremental contribution of the token
+representations increases with prediction horizon:
+$\Delta R^2$ rises from approximately 0.18 to 0.48
+and 0.67.
+
+The representations therefore provide the greatest
+incremental benefit at horizons where current
+proprioceptive state is least predictive. This does
+not imply that longer-horizon predictions are more
+accurate in absolute terms; rather, the representations
+retain predictive information as the effectiveness
+of the state baseline decreases. Because valid sample
+counts also decrease with horizon, these comparisons
+are not made over identical sample populations.
+
+\subsection{Episode-Level Predictions}
+
+Aggregate $R^2$ does not reveal when predictions
+succeed or fail within individual manipulation
+trajectories. Figure~\ref{fig:episodes} therefore
+compares held-out predictions from the state-only
+and DINO B15 joint probes at $k=20$ for two episodes
+selected by joint RMSE.
+
+In the representative episode, selected as the
+episode nearest the median joint RMSE, incorporating
+token representations reduces RMSE from 5.0 to
+1.6~cm. The joint probe more closely follows the
+measured height trajectory, illustrating the
+improvement in physically interpretable units.
+
+The episode with the largest joint prediction error
+contains an unsuccessful grasp attempt followed by
+a corrective retry. Inspection of the rollout video
+shows that the object slips during the initial
+attempt, after which the robot returns and
+successfully grasps it. Although the joint probe
+improves upon the state-only baseline, reducing
+RMSE from 12.0 to 7.2~cm, it poorly predicts portions
+of the corrective trajectory.
+
+This example distinguishes a limitation of the
+probing system from a failure of the underlying
+policy: Flex-$\pi$ successfully completes the
+manipulation task, whereas the linear readout
+struggles to predict the resulting motion. The
+experiment does not establish whether the necessary
+predictive information is absent from the captured
+representations or is present in a form that the
+pooled linear probe cannot recover.
+
+\subsection{Controls and Robustness}
+
+The zero-horizon sanity check produces the expected
+result: state-only and joint $R^2$ are both 1.0,
+yielding $\Delta R^2=0$. A tokens-only probe using
+DINO input representations also predicts current
+height with $R^2=0.98$, demonstrating that substantial
+information about current robot configuration is
+already linearly decodable before trunk processing.
+
+The shuffled-token control provides a negative
+reference for incremental prediction performance.
+Across 20 permutations of DINO B15 representations
+at $k=20$, $\Delta R^2$ ranges from $-0.006$ to
+$+0.002$, compared with approximately 0.48 for
+correctly aligned representations. The improvement
+therefore depends on the correspondence between
+token representations and their associated samples,
+rather than merely the addition of high-dimensional
+features.
+
+An initial implementation of partial-ridge regression
+revealed a limitation of sample-level regularization
+selection. Leave-one-out cross-validation selected
+the minimum available regularization strength,
+$\alpha=10^{-4}$, across all 15 evaluated folds.
+In a diagnostic fold using RGB input representations,
+this produced a training $R^2$ of approximately
+1.0 but a held-out $R^2$ of only 0.27, indicating
+substantial overfitting. Temporally correlated samples
+from the same episode appearing in both internal
+training and validation partitions likely contributed
+to the selection of insufficient regularization.
+Although the original two-stage probes use the same
+sample-level selection procedure, their outer
+evaluation remains episode-grouped, preventing
+within-episode leakage into the reported test scores.
+
+Replacing sample-level selection with nested,
+episode-grouped cross-validation substantially
+improved partial-ridge generalization. More importantly,
+relative to the original two-stage probe, grouped
+partial ridge improves mean joint $R^2$ by only
+0.015--0.026 across the three tested representations,
+with improvements in 14 of 15 held-out folds.
+The modest magnitude of these improvements indicates
+that the substantial predictive gains observed with
+the original two-stage probe persist under a less
+constrained regression formulation and more rigorous
+regularization selection. The original estimates are
+therefore empirically conservative in the tested
+configurations.
+
+Taken together, these results demonstrate substantial
+linear decodability of future end-effector height
+from Flex-$\pi$ representations beyond a linear
+current-state baseline. This predictive performance
+improves during early trunk processing and remains
+high at longer horizons. However, the results
+establish predictive accessibility rather than
+causal use of this information by the action expert.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]
+        {figures/01_layerwise_delta.png}
+    \caption{
+        Incremental predictive accessibility across
+        Flex-$\pi$ trunk layers at $k=20$ environment
+        steps ($N=683$). Each point represents mean
+        held-out $\Delta R^2$ across five episode-grouped
+        folds, with error bars indicating one sample
+        standard deviation. All three streams exhibit
+        substantial improvement between the input
+        and B06, followed by comparatively stable
+        performance across later layers. The dashed
+        line at zero provides a reference for the
+        near-zero improvement observed in the shuffled
+        DINO B15 control.
+    }
+    \label{fig:layerwise}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.55\linewidth]
+        {figures/03_horizon_comparison.png}
+    \caption{
+        Held-out prediction performance of the
+        state-only and joint DINO B15 probes across
+        prediction horizons. Points indicate mean
+        $R^2$ across five episode-grouped folds, with
+        error bars representing one sample standard
+        deviation. Shading indicates the incremental
+        predictive benefit of incorporating token
+        representations. Valid sample counts are
+        763, 683, and 523 at horizons of 10, 20,
+        and 40 environment steps, respectively.
+    }
+    \label{fig:horizons}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]
+        {figures/02_episode_predictions.png}
+    \caption{
+        Held-out future-height predictions at $k=20$
+        using the state-only and DINO B15 joint probes.
+        The representative episode (top) was selected
+        as the episode nearest the median joint RMSE,
+        while the failure case (bottom) has the
+        largest joint RMSE. Joint prediction reduces
+        RMSE from 5.0 to 1.6~cm in the representative
+        episode and from 12.0 to 7.2~cm in the failure
+        case. The latter episode contains an unsuccessful
+        grasp followed by a corrective retry, despite
+        eventual successful task completion.
+        Predictions are plotted at their target
+        environment steps, $t+k$.
+    }
+    \label{fig:episodes}
+\end{figure}

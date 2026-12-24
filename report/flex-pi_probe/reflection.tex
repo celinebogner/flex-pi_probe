@@ -1,0 +1,51 @@
+% ============================================================
+% Section 6: Reflection, Limitations, and Future Work (body only)
+% In main.tex: \section{Reflection, Limitations, and Future Work}\label{sec:reflection} then \input{reflection}
+% ============================================================
+The original project proposed investigating the
+relationship between the accuracy of predicted
+pointmaps and the decodability of geometric
+information from intermediate representations.
+Following discussions with the course instructor
+and TA on December 15, I shifted focus from
+scene geometry to a single proprioceptive target:
+future end-effector height. The instructor supported
+reducing the project scope, while the TA recommended
+using Colab Pro and separating computationally
+expensive activation capture from inexpensive probe
+training. This separation allowed me to iterate on
+regression formulations, evaluation controls, and
+regularization selection without repeating model
+inference. The revised scope enabled a more systematic
+investigation of a narrower research question.
+
+An important limitation is that current robot state
+is itself an input to Flex-$\pi$, so the captured
+representations may partly encode transformations
+of proprioceptive information. The residual probe
+controls for linear predictability from current state,
+but cannot exclude nonlinear state-derived information.
+Similarly, episode-grouped evaluation does not rule
+out reliance on task-specific motion patterns because
+the same tasks appear in training and evaluation.
+The analysis is further limited to one checkpoint,
+simulated environments, and mean-pooled representations
+that discard explicit spatial structure. Finally,
+linear decodability does not establish that the
+action expert uses the decoded information.
+
+An immediate next step would be to shuffle token
+representations within tasks or evaluate probes on
+held-out tasks to investigate the contribution of
+task identity. A nonlinear current-state baseline
+would also provide a stronger control for proprioceptive
+information. Future work could revisit the original
+research question by examining the relationship between
+pointmap prediction accuracy and the linear decodability
+of scene geometry. Comparing checkpoints trained with
+and without future-observation supervision could help
+explain why action-only inference remains effective.
+Ultimately, causal interventions on intermediate
+representations would help determine whether the
+predictive information identified here contributes
+to action generation.

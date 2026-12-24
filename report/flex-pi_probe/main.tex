@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage{fullpage}          % required by the assignment
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}          % \includegraphics for figures
+\usepackage{booktabs}          % nicer table rules: \toprule \midrule \bottomrule
+\usepackage{amsmath}           % equations
+\usepackage{subcaption}        % side-by-side subfigures
+\usepackage[round]{natbib}     % author-year citations: \citet{key}, \citep{key}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref} % clickable refs and citations (keep this last)
+
+% ---------- Float placement (from the instructor) ----------
+\setcounter{topnumber}{10}               %% default 2
+\setcounter{bottomnumber}{10}            %% default 1
+\setcounter{totalnumber}{10}             %% default 3
+\renewcommand{\topfraction}{1}           %% default .7
+\renewcommand{\bottomfraction}{1}        %% default 0.3
+\renewcommand{\textfraction}{0}          %% default .2
+\renewcommand{\floatpagefraction}{0.8}   %% default .5
+
+% Put figure image files in a folder called figures/ next to this file
+\graphicspath{{figures/}}
+
+% ---------- Title block ----------
+\title{What Does Flex-$\pi$ Know About the Future? \\[0.5em] \large Tracing Predictive Robot-State Information Through a World-Action Model}
+
+\author{Celine Bogner \\ Department of Computer Science, University of Minnesota}
+
+\date{December 21, 2026}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+\section{System and Contribution}
+\label{sec:system}
+\input{system}
+
+\section{Data}
+\label{sec:data}
+\input{data}
+
+\section{Method}
+\label{sec:method}
+\input{method}
+
+\section{Results and Evaluation}
+\label{sec:results}
+\input{results}
+
+\section{Relationship to Published Work}
+\label{sec:publications}
+\input{publications}
+
+\section{Reflection, Limitations, and Future Work}
+\label{sec:reflection}
+\input{reflection}
+
+% ============================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

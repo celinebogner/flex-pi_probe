@@ -1,0 +1,53 @@
+% ============================================================
+% Section 2: Data (body only)
+% In main.tex, keep \section{Data}\label{sec:data} and put \input{data} under it.
+% ============================================================
+Data were collected using the LIBERO-fine-tuned
+Flex-$\pi$ checkpoint in the robosuite/MuJoCo simulation
+environment on Google Colab. I generated 80 rollouts
+across all ten tasks (IDs 0--9) in the LIBERO-Spatial
+suite, with eight trials per task. Rollouts were
+initialized from LIBERO's fixed evaluation start states,
+which are separate from the demonstrations used to
+fine-tune Flex-$\pi$. The resulting dataset therefore
+contains newly generated trajectories within the
+model's fine-tuning task distribution, rather than
+trajectories from unseen tasks. All 80 episodes
+successfully completed their assigned tasks, meaning that prediction failures examined in this report refer to
+failures of the linear probe rather than failures of task completion. Figure~\ref{fig:data} shows
+representative observations across tasks and camera views.
+
+Observed-frame token representations and simulator states
+were recorded at each replanning step, corresponding to
+one sample every ten environment steps, yielding 836
+samples. Tokens from the wrist and external
+(\texttt{agentview}) cameras were mean-pooled separately,
+producing a 3,072-dimensional feature vector per camera
+and a combined 6,144-dimensional representation for each
+stream and layer. Each sample was associated with the
+current robot state and future end-effector height
+targets obtained directly from simulator measurements.
+
+Prediction targets were constructed at horizons of
+$k \in \{0,10,20,40\}$ environment steps, where $k=0$
+serves as a sanity check for current-height decoding. At the environment's control frequency of 20~Hz,
+these horizons correspond to 0, 0.5, 1.0, and
+2.0 seconds, respectively. Samples whose target time exceeded the episode duration were excluded independently for each horizon, leaving 836, 763, 683, and 523 valid samples, respectively. End-effector height has a standard deviation of
+approximately 10~cm across the dataset. A stationary baseline, $\hat{z}_{t+k}=z_t$, produces RMSEs of 5.4, 9.9, and 12.2~cm at the three nonzero horizons, establishing that future height prediction requires accounting for substantial physical motion.
+Because samples within a rollout are temporally
+correlated, the dataset retains episode identifiers
+for five-fold episode-grouped cross-validation,
+ensuring that no rollout contributes samples to both
+training and evaluation within a fold.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]
+        {figures/data_examples.png}
+    \caption{
+        Representative observations from three manipulation
+        tasks in the collected LIBERO rollouts. The top row
+        shows \texttt{agentview} observations, and the bottom row shows corresponding wrist-camera observations. Representations from each camera are pooled separately before being concatenated for linear probing.
+    }
+    \label{fig:data}
+\end{figure}
